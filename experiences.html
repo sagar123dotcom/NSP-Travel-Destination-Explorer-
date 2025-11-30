@@ -1,0 +1,175 @@
+<!-- experiences.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tourest — Traveller Experiences</title>
+  <link rel="stylesheet" href="./assets/css/e.css">
+  <link rel="shortcut icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <!-- reuse your site's header or paste this nav link into your existing header:
+       <a href="./experiences.html" class="navbar-link">Experiences</a>
+  -->
+
+  <header class="exp-header">
+    <div class="container">
+      <a href="index.html" class="logo">Tourest</a>
+      <nav class="exp-nav">
+        <a href="index.html">Home</a>
+        <a href="experiences.html" class="active">Experiences</a>
+        <a href="#submit">Share</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="exp-main">
+    <section class="hero small">
+      <div class="container">
+        <h1>Traveller Experiences</h1>
+        <p>Read true stories from travellers — or share your own adventure below.</p>
+      </div>
+    </section>
+
+    <section id="submit" class="section submit-section container">
+      <h2>Share your experience</h2>
+
+      <form id="experienceForm" class="form">
+        <div class="row">
+          <label>Full name
+            <input type="text" name="name" required placeholder="Your name">
+          </label>
+
+          <label>Location
+            <input type="text" name="location" required placeholder="Where did you go?">
+          </label>
+        </div>
+
+        <div class="row">
+          <label>Rating
+            <select name="rating" required>
+              <option value="5">⭐⭐⭐⭐⭐ 5</option>
+              <option value="4">⭐⭐⭐⭐ 4</option>
+              <option value="3">⭐⭐⭐ 3</option>
+              <option value="2">⭐⭐ 2</option>
+              <option value="1">⭐ 1</option>
+            </select>
+          </label>
+
+          <label>Image URL (optional)
+            <input type="url" name="image" placeholder="https://.../photo.jpg">
+          </label>
+        </div>
+
+        <label>Tell your story
+          <textarea name="story" rows="5" required placeholder="Write your experience..."></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Submit Experience</button>
+          <button type="button" id="clearStorage" class="btn btn-outline">Clear All (dev)</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section feed container">
+      <h2>Latest Experiences</h2>
+      <div id="cards" class="cards-grid">
+        <!-- cards injected here -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="exp-footer">
+    <div class="container">
+      <p>© Tourest — Traveller Experiences</p>
+    </div>
+  </footer>
+
+  <script>
+    // Simple client-side experiences manager using localStorage.
+    (function(){
+      const form = document.getElementById('experienceForm');
+      const cards = document.getElementById('cards');
+      const STORAGE_KEY = 'tourest_experiences_v1';
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || '[]';
+          return JSON.parse(raw);
+        } catch(e) { return []; }
+      }
+
+      function save(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+      function createCard(exp) {
+        const el = document.createElement('article');
+        el.className = 'card';
+
+        const img = exp.image ? `<figure class="card-img"><img src="${escapeHtml(exp.image)}" alt="${escapeHtml(exp.name)}"></figure>` : '';
+
+        el.innerHTML = `
+          ${img}
+          <div class="card-body">
+            <h3 class="card-name">${escapeHtml(exp.name)} <span class="card-location">— ${escapeHtml(exp.location)}</span></h3>
+            <div class="card-rating">${'★'.repeat(Number(exp.rating))}${'☆'.repeat(5-Number(exp.rating))}</div>
+            <p class="card-story">${escapeHtml(exp.story)}</p>
+            <time class="card-time">${new Date(exp.time).toLocaleString()}</time>
+          </div>
+        `;
+        return el;
+      }
+
+      function render() {
+        const list = load().slice().reverse(); // newest first
+        cards.innerHTML = '';
+        if (!list.length) {
+          cards.innerHTML = '<p class="muted">No experiences yet — be the first to share!</p>';
+          return;
+        }
+        list.forEach(exp => cards.appendChild(createCard(exp)));
+      }
+
+      function escapeHtml(s){
+        return String(s).replace(/[&<>"']/g, function(c){
+          return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c];
+        });
+      }
+
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const fd = new FormData(form);
+        const entry = {
+          name: fd.get('name').trim(),
+          location: fd.get('location').trim(),
+          rating: fd.get('rating'),
+          image: fd.get('image').trim(),
+          story: fd.get('story').trim(),
+          time: Date.now()
+        };
+        const list = load();
+        list.push(entry);
+        save(list);
+        form.reset();
+        render();
+        window.scrollTo({top: document.querySelector('.feed').offsetTop - 20, behavior: 'smooth'});
+      });
+
+      document.getElementById('clearStorage').addEventListener('click', function(){
+        if (!confirm('Clear all saved experiences?')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      });
+
+      // initial render
+      render();
+    })();
+  </script>
+
+</body>
+</html>
+
+
+
+
