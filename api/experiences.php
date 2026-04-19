@@ -10,6 +10,7 @@ $sql = "SELECT e.*, t.name as traveller_name
 $result = $conn->query($sql);
 
 $experiences = [];
+
 while ($row = $result->fetch_assoc()) {
     $experiences[] = $row;
 }
